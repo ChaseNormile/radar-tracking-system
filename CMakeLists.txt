@@ -10,6 +10,10 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# --------------------------------------------------
+# Core radar library
+# --------------------------------------------------
+
 add_library(
     radar_core
     src/target.cpp
@@ -19,17 +23,6 @@ target_include_directories(
     radar_core
     PUBLIC
     ${PROJECT_SOURCE_DIR}/include
-)
-
-add_executable(
-    radar_simulator
-    src/main.cpp
-)
-
-target_link_libraries(
-    radar_simulator
-    PRIVATE
-    radar_core
 )
 
 if(MSVC)
@@ -47,3 +40,52 @@ else()
         -Wpedantic
     )
 endif()
+
+# --------------------------------------------------
+# Main simulation executable
+# --------------------------------------------------
+
+add_executable(
+    radar_simulator
+    src/main.cpp
+)
+
+target_link_libraries(
+    radar_simulator
+    PRIVATE
+    radar_core
+)
+
+# --------------------------------------------------
+# GoogleTest
+# --------------------------------------------------
+
+include(FetchContent)
+
+FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/03597a01ee50ed33e9dfd640b249b4be3799d395.zip
+)
+
+# Prevent GoogleTest from changing the runtime library on Windows.
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+
+FetchContent_MakeAvailable(googletest)
+
+enable_testing()
+
+add_executable(
+    radar_tests
+    tests/test_target.cpp
+)
+
+target_link_libraries(
+    radar_tests
+    PRIVATE
+    radar_core
+    GTest::gtest_main
+)
+
+include(GoogleTest)
+
+gtest_discover_tests(radar_tests)
