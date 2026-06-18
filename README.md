@@ -37,6 +37,16 @@ Version 0.1 currently supports:
 - UDP networking
 - GitHub Actions
 
+
+## Testing
+
+Build the project and run all automated tests:
+
+```bash
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+
 ## Build
 
 ```bash
