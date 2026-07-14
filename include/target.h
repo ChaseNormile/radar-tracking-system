@@ -6,11 +6,10 @@ class Target
 public:
     Target(
         int id,
-        double x,
-        double y,
+        double positionX,
+        double positionY,
         double velocityX,
-        double velocityY
-    );
+        double velocityY);
 
     void update(double deltaTimeSeconds);
 

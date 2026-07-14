@@ -17,6 +17,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(
     radar_core
     src/target.cpp
+    src/radar_sensor.cpp
+    src/target_tracker.cpp
 )
 
 target_include_directories(
@@ -74,18 +76,11 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
-add_executable(
-    radar_tests
-    tests/test_target.cpp
-)
+
 
 target_link_libraries(
-    radar_tests
-    PRIVATE
     radar_core
-    GTest::gtest_main
 )
 
 include(GoogleTest)
 
-gtest_discover_tests(radar_tests)

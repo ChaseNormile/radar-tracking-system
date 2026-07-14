@@ -2,14 +2,13 @@
 
 Target::Target(
     int id,
-    double x,
-    double y,
+    double positionX,
+    double positionY,
     double velocityX,
-    double velocityY
-)
+    double velocityY)
     : id_(id),
-      x_(x),
-      y_(y),
+      x_(positionX),
+      y_(positionY),
       velocityX_(velocityX),
       velocityY_(velocityY)
 {
