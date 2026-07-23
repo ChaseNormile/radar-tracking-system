@@ -1,8 +1,26 @@
 #include "target_tracker.h"
 #include <stdexcept>
 
-void TargetTracker::processMeasurement(
-    const RadarMeasurement &measurement)
+TargetTracker::TargetTracker(
+    double alpha,
+    double beta)
+    : alpha_(alpha),
+      beta_(beta)
+{
+    if (alpha < 0.0 || alpha > 1.0)
+    {
+        throw std::invalid_argument(
+            "Alpha must be in the range [0, 1]");
+    }
+
+    if (beta < 0.0 || beta > 1.0)
+    {
+        throw std::invalid_argument(
+            "Beta must be in the range [0, 1]");
+    }
+}
+
+void TargetTracker::processMeasurement(const RadarMeasurement &measurement)
 {
     if (!initialized_)
     {

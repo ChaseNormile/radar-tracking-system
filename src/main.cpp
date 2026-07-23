@@ -23,9 +23,9 @@ int main()
         42   // randomSeed
     );
 
-    TargetTracker tracker;
+    TargetTracker tracker(0.85, 0.20); // alpha, beta
 
-    constexpr double updateIntervalSeconds = 1.0;
+    constexpr double updateIntervalSeconds = 1.0; 
     constexpr int simulationSteps = 10;
 
     std::cout << std::fixed << std::setprecision(2);
@@ -66,25 +66,54 @@ int main()
                 trackerErrorX * trackerErrorX +
                 trackerErrorY * trackerErrorY);
 
+        const double radarRMSE = std::sqrt(radarSquaredErrorTotal / simulationSteps);
+        const double trackerRMSE = std::sqrt(trackerSquaredErrorTotal / simulationSteps);
+
         radarSquaredErrorTotal += radarPositionError * radarPositionError;
         trackerSquaredErrorTotal += trackerPositionError * trackerPositionError;
 
         std::cout
-            << "Time: " << currentTimeSeconds
-            << " | Target: " << target.getId()
-            << " | True: ("
-            << target.getX() << ", "
-            << target.getY() << ")"
-            << " | Radar: ("
-            << measurement.measuredX << ", "
-            << measurement.measuredY << ")"
-            << " | Estimated: ("
-            << tracker.getEstimatedX() << ", "
-            << tracker.getEstimatedY() << ")"
-            << " | Estimated velocity: ("
-            << tracker.getEstimatedVelocityX() << ", "
-            << tracker.getEstimatedVelocityY() << ", "
-            << " | Radar error: " << radarPositionError << " | Tracker error: " << trackerPositionError << '\n';
+            << "Time " << std::setw(5) << currentTimeSeconds
+            << "s | Target " << target.getId()
+            << '\n'
+
+            << "  True:      ("
+            << std::setw(7) << target.getX() << ", "
+            << std::setw(7) << target.getY() << ")"
+
+            << "  Radar:     ("
+            << std::setw(7) << measurement.measuredX << ", "
+            << std::setw(7) << measurement.measuredY << ")"
+
+            << "  Estimated: ("
+            << std::setw(7) << tracker.getEstimatedX() << ", "
+            << std::setw(7) << tracker.getEstimatedY() << ")"
+            << '\n'
+
+            << "  Velocity:  ("
+            << std::setw(7) << tracker.getEstimatedVelocityX() << ", "
+            << std::setw(7) << tracker.getEstimatedVelocityY() << ")"
+
+            << "  Radar error: "
+            << std::setw(7) << radarPositionError
+
+            << "  Tracker error: "
+            << std::setw(7) << trackerPositionError
+            << "\n\n";
+
+        std::cout
+            << "========================================\n"
+            << "           Simulation Results\n"
+            << "========================================\n"
+            << "Radar RMSE:    "
+            << std::setw(8) << radarRMSE << '\n'
+            << "Tracker RMSE:  "
+            << std::setw(8) << trackerRMSE << '\n'
+            << "Improvement:   "
+            << std::setw(7)
+            << ((radarRMSE - trackerRMSE) / radarRMSE) * 100.0
+            << "%\n"
+            << "========================================\n";
 
         target.update(updateIntervalSeconds);
 

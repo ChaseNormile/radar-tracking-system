@@ -6,8 +6,12 @@
 class TargetTracker
 {
 public:
-    void processMeasurement(
-        const RadarMeasurement &measurement);
+    TargetTracker(
+        double alpha,
+        double beta
+    );
+
+    void processMeasurement(const RadarMeasurement &measurement);
 
     bool isInitialized() const;
 
@@ -15,13 +19,15 @@ public:
     double getEstimatedY() const;
     double getEstimatedVelocityX() const;
     double getEstimatedVelocityY() const;
+    
+   
 
 private:
     bool initialized_ = false;
 
-    double alpha_ = 0.85;
-    double beta_ = 0.20;
-
+    double alpha_;
+    double beta_;
+    
     double estimatedX_ = 0.0;
     double estimatedY_ = 0.0;
 

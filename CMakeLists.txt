@@ -77,10 +77,23 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 
 
+add_executable(
+    radar_tests
+    tests/test_target.cpp
+    tests/test_radar_sensor.cpp
+    tests/test_target_tracker.cpp
+)
 
 target_link_libraries(
+    radar_tests
+    PRIVATE
     radar_core
+    GTest::gtest_main
 )
 
 include(GoogleTest)
+
+gtest_discover_tests(radar_tests)
+
+
 
