@@ -19,6 +19,7 @@ add_library(
     src/target.cpp
     src/radar_sensor.cpp
     src/target_tracker.cpp
+    src/tracker_manager.cpp
 )
 
 target_include_directories(
@@ -82,6 +83,7 @@ add_executable(
     tests/test_target.cpp
     tests/test_radar_sensor.cpp
     tests/test_target_tracker.cpp
+    tests/test_tracker_manager.cpp
 )
 
 target_link_libraries(

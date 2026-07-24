@@ -1,125 +1,274 @@
 #include "radar_sensor.h"
 #include "target.h"
 #include "target_tracker.h"
+#include "tracker_manager.h"
 
 #include <cmath>
 #include <chrono>
 #include <iomanip>
 #include <iostream>
 #include <thread>
+#include <vector>
+#include <unordered_map>
+#include <cstddef>
+
+struct ErrorTotals{
+    double radarSquaredError = 0.0;
+    double trackerSquaredError = 0.0;
+    std::size_t sampleCount = 0;
+};
 
 int main()
-{
-    Target target(
-        1,    // id
-        0.0,  // positionX
-        0.0,  // positionY
-        10.0, // velocityX
-        5.0   // velocityY
-    );
+{   
+
+    std::vector<Target> targets{
+        Target(
+            1,    // id
+            0.0,  // positionX
+            0.0,  // positionY
+            10.0, // velocityX
+            5.0   // velocityY
+        ),
+        Target(
+            2,    // id
+            100.0,  // positionX
+            50.0,  // positionY
+            -5.0, // velocityX
+            2.0   // velocityY
+        )   
+    };
 
     RadarSensor radarSensor(
         3.0, // positionNoiseStandardDeviation
-        42   // randomSeed
+        41   // randomSeed
     );
 
-    TargetTracker tracker(0.85, 0.20); // alpha, beta
+    TrackerManager trackerManager(
+        0.80, // alpha
+        0.20  // beta
+    );
 
-    constexpr double updateIntervalSeconds = 1.0; 
-    constexpr int simulationSteps = 10;
+
+    std::unordered_map<int, ErrorTotals> errorTotals;
 
     std::cout << std::fixed << std::setprecision(2);
-    std::cout << "Starting radar target simulation\n\n";
+    std::cout << "Starting mulitple target radar simulation\n\n";
 
-    double radarSquaredErrorTotal = 0.0;
-    double trackerSquaredErrorTotal = 0.0;
+
+        constexpr double updateIntervalSeconds = 5.0; 
+        constexpr int simulationSteps = 10;
+
 
     for (int step = 0; step < simulationSteps; ++step)
     {
         const double currentTimeSeconds =
             step * updateIntervalSeconds;
+        std::cout << "========================================\n";
+        std::cout << "Time: " << currentTimeSeconds << " seconds\n";
+        std::cout << "========================================\n";
 
-        RadarMeasurement measurement =
-            radarSensor.measure(target, currentTimeSeconds);
+        for (const Target& target : targets)
+        {
+            const RadarMeasurement measurement =
+                radarSensor.measure(
+                    target,
+                    currentTimeSeconds
+                );
 
-        tracker.processMeasurement(measurement);
+            trackerManager.processRadarMeasurement(
+                measurement
+            );
 
-        const double radarErrorX =
-            measurement.measuredX - target.getX();
+            const TargetTracker* tracker =
+                trackerManager.getTracker(
+                    measurement.targetId
+                );
 
-        const double radarErrorY =
-            measurement.measuredY - target.getY();
+            if (tracker == nullptr)
+            {
+                std::cerr
+                    << "Unable to retrieve tracker for target "
+                    << measurement.targetId
+                    << '\n';
 
-        const double trackerErrorX =
-            tracker.getEstimatedX() - target.getX();
+                return 1;
+            }
 
-        const double trackerErrorY =
-            tracker.getEstimatedY() - target.getY();
+            const double radarErrorX =
+                measurement.measuredX - target.getX();
 
-        const double radarPositionError =
-            std::sqrt(
-                radarErrorX * radarErrorX +
-                radarErrorY * radarErrorY);
+            const double radarErrorY =
+                measurement.measuredY - target.getY();
 
-        const double trackerPositionError =
-            std::sqrt(
-                trackerErrorX * trackerErrorX +
-                trackerErrorY * trackerErrorY);
+            const double trackerErrorX =
+                tracker->getEstimatedX() - target.getX();
 
-        const double radarRMSE = std::sqrt(radarSquaredErrorTotal / simulationSteps);
-        const double trackerRMSE = std::sqrt(trackerSquaredErrorTotal / simulationSteps);
+            const double trackerErrorY =
+                tracker->getEstimatedY() - target.getY();
 
-        radarSquaredErrorTotal += radarPositionError * radarPositionError;
-        trackerSquaredErrorTotal += trackerPositionError * trackerPositionError;
+            const double radarPositionError =
+                std::sqrt(
+                    radarErrorX * radarErrorX +
+                    radarErrorY * radarErrorY
+                );
 
-        std::cout
-            << "Time " << std::setw(5) << currentTimeSeconds
-            << "s | Target " << target.getId()
-            << '\n'
+            const double trackerPositionError =
+                std::sqrt(
+                    trackerErrorX * trackerErrorX +
+                    trackerErrorY * trackerErrorY
+                );
 
-            << "  True:      ("
-            << std::setw(7) << target.getX() << ", "
-            << std::setw(7) << target.getY() << ")"
+            ErrorTotals& totals =
+                errorTotals[target.getId()];
 
-            << "  Radar:     ("
-            << std::setw(7) << measurement.measuredX << ", "
-            << std::setw(7) << measurement.measuredY << ")"
+            totals.radarSquaredError +=
+                radarPositionError * radarPositionError;
 
-            << "  Estimated: ("
-            << std::setw(7) << tracker.getEstimatedX() << ", "
-            << std::setw(7) << tracker.getEstimatedY() << ")"
-            << '\n'
+            totals.trackerSquaredError +=
+                trackerPositionError * trackerPositionError;
 
-            << "  Velocity:  ("
-            << std::setw(7) << tracker.getEstimatedVelocityX() << ", "
-            << std::setw(7) << tracker.getEstimatedVelocityY() << ")"
+            ++totals.sampleCount;
 
-            << "  Radar error: "
-            << std::setw(7) << radarPositionError
+            std::cout
+                << "Target " << target.getId() << '\n'
 
-            << "  Tracker error: "
-            << std::setw(7) << trackerPositionError
-            << "\n\n";
+                << "  True:      ("
+                << target.getX()
+                << ", "
+                << std::setw(3) << target.getY()
+                << ")\n"
 
-        std::cout
-            << "========================================\n"
-            << "           Simulation Results\n"
-            << "========================================\n"
-            << "Radar RMSE:    "
-            << std::setw(8) << radarRMSE << '\n'
-            << "Tracker RMSE:  "
-            << std::setw(8) << trackerRMSE << '\n'
-            << "Improvement:   "
-            << std::setw(7)
-            << ((radarRMSE - trackerRMSE) / radarRMSE) * 100.0
-            << "%\n"
-            << "========================================\n";
+                << "  Radar:     ("
+                << measurement.measuredX
+                << ", "
+                << std::setw(3) << measurement.measuredY
+                << ")\n"
 
-        target.update(updateIntervalSeconds);
+                << "  Estimated: ("
+                << tracker->getEstimatedX()
+                << ", "
+                << std::setw(3) << tracker->getEstimatedY()
+                << ")\n"
 
+                << "  Velocity:  ("
+                << tracker->getEstimatedVelocityX()
+                << ", "
+                << std::setw(3)
+                << tracker->getEstimatedVelocityY()
+                << ")\n"
+
+                << "  Radar error:   "
+                << std::setw(7) << radarPositionError
+                << '\n'
+
+                << "  Tracker error: "
+                << std::setw(7) << trackerPositionError
+                << "\n\n";
+        }
+
+        // Move every target after all measurements
+        // for the current time step are complete.
+        for (Target& target : targets)
+        {
+            target.update(updateIntervalSeconds);
+        }
+
+        // One delay per simulation step, not per target.
         std::this_thread::sleep_for(
-            std::chrono::seconds(1));
+            std::chrono::seconds(1)
+        );
     }
+
+    std::cout
+        << "========================================\n"
+        << "           Simulation Results\n"
+        << "========================================\n"
+        << "Active trackers: "
+        << trackerManager.getTrackerCount()
+        << "\n\n";
+
+    double overallRadarSquaredError = 0.0;
+    double overallTrackerSquaredError = 0.0;
+    std::size_t overallSampleCount = 0;
+
+    for (const Target& target : targets)
+    {
+        const ErrorTotals& totals =
+            errorTotals.at(target.getId());
+
+        const double radarRmse =
+            std::sqrt(
+                totals.radarSquaredError /
+                totals.sampleCount
+            );
+
+        const double trackerRmse =
+            std::sqrt(
+                totals.trackerSquaredError /
+                totals.sampleCount
+            );
+
+        double improvementPercent = 0.0;
+
+        if (radarRmse > 0.0)
+        {
+            improvementPercent =
+                ((radarRmse - trackerRmse) /
+                 radarRmse) *
+                100.0;
+        }
+
+        std::cout
+            << "Target " << target.getId() << '\n'
+            << "  Radar RMSE:   "
+            << radarRmse << '\n'
+            << "  Tracker RMSE: "
+            << trackerRmse << '\n'
+            << "  Improvement:  "
+            << improvementPercent << "%\n\n";
+
+        overallRadarSquaredError +=
+            totals.radarSquaredError;
+
+        overallTrackerSquaredError +=
+            totals.trackerSquaredError;
+
+        overallSampleCount +=
+            totals.sampleCount;
+    }
+
+    const double overallRadarRmse =
+        std::sqrt(
+            overallRadarSquaredError /
+            overallSampleCount
+        );
+
+    const double overallTrackerRmse =
+        std::sqrt(
+            overallTrackerSquaredError /
+            overallSampleCount
+        );
+
+    double overallImprovementPercent = 0.0;
+
+    if (overallRadarRmse > 0.0)
+    {
+        overallImprovementPercent =
+            ((overallRadarRmse -
+              overallTrackerRmse) /
+             overallRadarRmse) *
+            100.0;
+    }
+
+    std::cout
+        << "Overall results\n"
+        << "  Radar RMSE:   "
+        << overallRadarRmse << '\n'
+        << "  Tracker RMSE: "
+        << overallTrackerRmse << '\n'
+        << "  Improvement:  "
+        << overallImprovementPercent << "%\n"
+        << "========================================\n";
 
     return 0;
 }

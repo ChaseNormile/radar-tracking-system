@@ -1,6 +1,7 @@
 #include "target_tracker.h"
 #include <stdexcept>
-
+/* target_tracker is responsible for tracking one target. It receives noisy radar measurements over time and estimates that
+targets position and velocity.*/
 TargetTracker::TargetTracker(
     double alpha,
     double beta)
