@@ -24,6 +24,7 @@ public:
 
 private:
     bool initialized_ = false;
+    bool velocityInitialized_ = false;
 
     double alpha_;
     double beta_;
