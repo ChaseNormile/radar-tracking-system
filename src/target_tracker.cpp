@@ -49,6 +49,18 @@ void TargetTracker::processMeasurement(const RadarMeasurement &measurement)
             "Timestamp must be greater than the previous timestamp");
     }
 
+    if (!velocityInitialized_)
+    {
+        estimatedVelocityX_ = (measurement.measuredX - estimatedX_) / deltaTime;
+        estimatedVelocityY_ = (measurement.measuredY - estimatedY_) / deltaTime;
+        estimatedX_ = measurement.measuredX;
+        estimatedY_ = measurement.measuredY;
+        previousTimestampSeconds_ = measurement.timestampSeconds;
+        
+        velocityInitialized_ = true;
+        return;
+    }
+
     const double predictedX = estimatedX_ + estimatedVelocityX_ * deltaTime;
 
     const double predictedY = estimatedY_ + estimatedVelocityY_ * deltaTime;

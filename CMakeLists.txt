@@ -59,6 +59,22 @@ target_link_libraries(
     radar_core
 )
 
+
+# --------------------------------------------------
+# Accuracy benchmark
+# --------------------------------------------------
+
+add_executable(
+    radar_benchmark
+    benchmarks/benchmark.cpp
+)
+
+target_link_libraries(
+    radar_benchmark
+    PRIVATE
+    radar_core
+)
+
 # --------------------------------------------------
 # GoogleTest
 # --------------------------------------------------

@@ -1,4 +1,4 @@
-# Radar Tracking and Simulation System
+# Radar Tracking & Simulation System
 
 A C++20 console application that simulates moving targets in two dimensions, generates noisy radar-like position measurements, and estimates target position and velocity using an **alpha-beta tracking filter**. The simulator compares raw measurements with filtered estimates using root-mean-square error (RMSE).
 

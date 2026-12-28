@@ -38,3 +38,23 @@ TEST(TargetTrackerTest, RejectsNonIncreasingTimestamp)
         std::invalid_argument
     );
 }
+
+
+TEST(TargetTrackerTest, InitializesVelocityFromSecondMeasurement)
+{
+    TargetTracker tracker(0.80, 0.20);
+
+    tracker.processMeasurement(
+        RadarMeasurement{1, 10.0, 20.0, 0.0}
+    );
+
+    tracker.processMeasurement(
+        RadarMeasurement{1, 60.0, -5.0, 5.0}
+    );
+
+    EXPECT_DOUBLE_EQ(tracker.getEstimatedVelocityX(), 10.0);
+    EXPECT_DOUBLE_EQ(tracker.getEstimatedVelocityY(), -5.0);
+
+    EXPECT_DOUBLE_EQ(tracker.getEstimatedX(), 60.0);
+    EXPECT_DOUBLE_EQ(tracker.getEstimatedY(), -5.0);
+}
