@@ -1,54 +1,110 @@
-# Radar Tracking and Simulation System
+# Radar Tracking & Simulation System
 
-A modern C++ simulation and tracking system that models moving targets,
-generates radar sensor measurements, and estimates target motion from noisy
-data.
+A C++20 multi-target radar simulation that estimates object positions
+and velocities from noisy sensor measurements using an alpha-beta filter.
 
-## Project Status
+The system models sensor uncertainty, maintains independent target
+tracks, and evaluates tracking accuracy against known ground truth.
 
-Version 0.1 currently supports:
+## Key Results
 
-- A two-dimensional target model
-- Position and velocity state
-- Fixed-step movement simulation
-- CMake-based builds
+Improved tracker initialization by estimating velocity from the first
+two sensor measurements, reducing startup position RMSE by **39.2%**
+and overall position RMSE by **8.5%** across 20,000 simulated measurements.
 
-## Planned Features
+| Evaluation Period | Original RMSE | Improved RMSE | Reduction |
+|---|---:|---:|---:|
+| First 10 steps | 6.161 | 3.745 | 39.2% |
+| Remaining 90 steps | 3.485 | 3.483 | 0.1% |
+| Overall | 3.838 | 3.510 | 8.5% |
 
-- Radar measurement simulation
-- Configurable measurement noise
-- Alpha-beta tracking filter
-- Kalman filtering
-- Multiple-target tracking
-- Track association
-- Dropped measurement handling
-- UDP communication
-- Multithreaded processing
-- Automated testing with GoogleTest
-- Performance and accuracy analysis
-- Visualization
+### Benchmark Configuration
+
+- 100 random seeds
+- 2 independently tracked targets
+- 100 simulation steps per target
+- 20,000 total measurements
+- Gaussian measurement noise (σ = 3.0)
+- Alpha = 0.80
+- Beta = 0.20
+- Measurement interval = 5 seconds
+
+Results reflect the simulated constant-velocity scenarios described above.
+
+## Features
+
+- Two-dimensional multi-target simulation
+- Gaussian sensor noise with reproducible random seeds
+- Alpha-beta position and velocity estimation
+- Two-measurement velocity initialization
+- Independent target tracking using std::unordered_map
+- Timestamp and parameter validation
+- Automated unit and regression testing
+- Reproducible accuracy benchmarking
+
+## System Architecture
+
+| Component | Responsibility |
+|---|---|
+| Target | Simulates ground-truth position and velocity |
+| RadarSensor | Generates noisy position measurements |
+| RadarMeasurement | Stores measurement data and timestamps |
+| TargetTracker | Estimates position and velocity |
+| TrackerManager | Maintains independent trackers by target ID |
 
 ## Technologies
 
 - C++20
 - CMake
 - GoogleTest
-- Linux
-- UDP networking
-- GitHub Actions
+- GCC
+- Linux / WSL
 
+## Building the Project
 
-## Testing
+### Prerequisites
 
-Build the project and run all automated tests:
+- C++20-compatible compiler
+- CMake 3.20 or newer
+- Git
+- Internet access during initial configuration for GoogleTest
+
+### Clone the repository
+
+```bash
+git clone https://github.com/ChaseNormile/radar-tracking-system.git
+cd radar-tracking-system
+```
+
+### Configure and build
 
 ```bash
 cmake -S . -B build
 cmake --build build
+```
+
+### Run the simulation
+
+```bash
+./build/radar_simulator
+```
+
+### Run automated tests
+
+```bash
 ctest --test-dir build --output-on-failure
+```
 
-## Build
+### Run the accuracy benchmark
 
 ```bash
-cmake -S . -B build
-cmake --build build
+./build/radar_benchmark
+```
+
+## Engineering Improvements
+
+### Velocity Initialization
+
+The original implementation initialized velocity to zero and relied
+on subsequent alpha-beta corrections to estimate target motion.
+This introduced significant tracking error during startup.
